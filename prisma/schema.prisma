@@ -1,0 +1,66 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Group {
+  id              Int      @id @default(autoincrement())
+  telegramGroupId BigInt   @unique
+  title           String
+  isActive        Boolean  @default(true)
+  requiredAdds    Int      @default(3)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([telegramGroupId])
+}
+
+model User {
+  id             Int      @id @default(autoincrement())
+  telegramUserId BigInt
+  groupId        BigInt
+  currentAdds    Int      @default(0)
+  requiredAdds   Int
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  addedMembers AddedMember[] @relation("Adder")
+  addedBy      AddedMember[] @relation("AddedUser")
+
+  @@unique([telegramUserId, groupId])
+  @@index([telegramUserId])
+  @@index([groupId])
+}
+
+model AddedMember {
+  id           Int      @id @default(autoincrement())
+  adderId      BigInt
+  addedUserId  BigInt
+  groupId      BigInt
+  status       String   @default("ACTIVE")
+  createdAt    DateTime @default(now())
+
+  adder     User @relation("Adder", fields: [adderId, groupId], references: [telegramUserId, groupId])
+  addedUser User @relation("AddedUser", fields: [addedUserId, groupId], references: [telegramUserId, groupId])
+
+  @@index([adderId])
+  @@index([addedUserId])
+  @@index([groupId])
+  @@index([addedUserId, groupId])
+}
+
+model ScheduledDeletion {
+  id        Int      @id @default(autoincrement())
+  chatId    String
+  messageId String
+  deleteAt  DateTime
+  createdAt DateTime @default(now())
+
+  @@index([deleteAt])
+  @@index([chatId, messageId])
+  @@unique([chatId, messageId])
+}
